@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculateur de Millmann/Thévenin/Norton</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #e3f2fd 0%, #c5cae9 100%);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1976d2;
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .card h2 {
+            font-size: 1.2rem;
+            color: #424242;
+            margin-bottom: 0.75rem;
+            text-align: center;
+        }
+
+        select, input {
+            padding: 0.5rem;
+            border: 2px solid #bdbdbd;
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+
+        select {
+            cursor: pointer;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #1976d2;
+        }
+
+        .full-width {
+            width: 100%;
+        }
+
+        .zones-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .zone-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 0.5rem;
+            min-height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .zone-image {
+            max-width: 100%;
+            max-height: 180px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .data-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+
+        .data-title {
+            text-align: center;
+            color: #64B5F6;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-grid {
+            display: grid;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .grid-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-label {
+            color: #424242;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+            font-size: 0.75rem;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .input-group input {
+            width: 60px;
+            padding: 0.25rem;
+            font-size: 0.75rem;
+        }
+
+        .input-group select {
+            width: 50px;
+            padding: 0.25rem;
+            font-size: 0.75rem;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .result-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .result-label {
+            color: #424242;
+            font-weight: 500;
+            margin-bottom: 0.2rem;
+            font-size: 0.75rem;
+        }
+
+        .result-value {
+            padding: 0.25rem 0.3rem;
+            border: 1px solid #bdbdbd;
+            border-radius: 4px;
+            background-color: #f5f5f5;
+            font-size: 0.75rem;
+            text-align: center;
+            font-weight: 500;
+            color: #1976d2;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 900px) {
+            .zones-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .input-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Calculateur de Millmann/Thévenin/Norton</h1>
+
+        <!-- Mode Selection -->
+        <div class="card">
+            <h2>Zone de sélection montage</h2>
+            <select id="branchSelect" class="full-width" onchange="changeBranches()">
+                <option value="2">2 branches</option>
+                <option value="3">3 branches</option>
+                <option value="4">4 branches</option>
+            </select>
+        </div>
+
+        <!-- Zones de dessin -->
+        <div class="zones-container">
+            <div class="zone-card">
+                <img id="zone1Image" src="2 branches.jpg" alt="Schéma branches" class="zone-image">
+            </div>
+            <div class="zone-card">
+                <img id="zone2Image" src="Thev_Nort.jpg" alt="Schéma Thévenin/Norton" class="zone-image">
+            </div>
+        </div>
+
+        <!-- Data Card -->
+        <div class="data-card">
+            <h2 id="dataTitle" class="data-title">Circuit à 2 branches</h2>
+            
+            <div class="input-grid">
+                <!-- Branch 1 -->
+                <div class="input-row">
+                    <div class="form-group">
+                        <label class="form-label">Résistance R1</label>
+                        <div class="input-group">
+                            <input type="number" id="R1" value="100" oninput="calculate()">
+                            <select id="R1Unit" onchange="calculate()">
+                                <option value="1">Ω</option>
+                                <option value="1000" selected>kΩ</option>
+                                <option value="1000000">MΩ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tension V1</label>
+                        <div class="input-group">
+                            <input type="number" id="V1" value="10" oninput="calculate()">
+                            <select id="V1Unit" onchange="calculate()">
+                                <option value="0.001">mV</option>
+                                <option value="1" selected>V</option>
+                                <option value="1000">kV</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Branch 2 -->
+                <div class="input-row">
+                    <div class="form-group">
+                        <label class="form-label">Résistance R2</label>
+                        <div class="input-group">
+                            <input type="number" id="R2" value="200" oninput="calculate()">
+                            <select id="R2Unit" onchange="calculate()">
+                                <option value="1">Ω</option>
+                                <option value="1000" selected>kΩ</option>
+                                <option value="1000000">MΩ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tension V2</label>
+                        <div class="input-group">
+                            <input type="number" id="V2" value="5" oninput="calculate()">
+                            <select id="V2Unit" onchange="calculate()">
+                                <option value="0.001">mV</option>
+                                <option value="1" selected>V</option>
+                                <option value="1000">kV</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Branch 3 -->
+                <div id="branch3" class="input-row hidden">
+                    <div class="form-group">
+                        <label class="form-label">Résistance R3</label>
+                        <div class="input-group">
+                            <input type="number" id="R3" value="150" oninput="calculate()">
+                            <select id="R3Unit" onchange="calculate()">
+                                <option value="1">Ω</option>
+                                <option value="1000" selected>kΩ</option>
+                                <option value="1000000">MΩ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tension V3</label>
+                        <div class="input-group">
+                            <input type="number" id="V3" value="8" oninput="calculate()">
+                            <select id="V3Unit" onchange="calculate()">
+                                <option value="0.001">mV</option>
+                                <option value="1" selected>V</option>
+                                <option value="1000">kV</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Branch 4 -->
+                <div id="branch4" class="input-row hidden">
+                    <div class="form-group">
+                        <label class="form-label">Résistance R4</label>
+                        <div class="input-group">
+                            <input type="number" id="R4" value="300" oninput="calculate()">
+                            <select id="R4Unit" onchange="calculate()">
+                                <option value="1">Ω</option>
+                                <option value="1000" selected>kΩ</option>
+                                <option value="1000000">MΩ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tension V4</label>
+                        <div class="input-group">
+                            <input type="number" id="V4" value="12" oninput="calculate()">
+                            <select id="V4Unit" onchange="calculate()">
+                                <option value="0.001">mV</option>
+                                <option value="1" selected>V</option>
+                                <option value="1000">kV</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="results-grid">
+                <div class="result-group">
+                    <label class="result-label">Tension V</label>
+                    <div id="resultV" class="result-value">0.00 V</div>
+                </div>
+                <div class="result-group">
+                    <label class="result-label">Courant I</label>
+                    <div id="resultI" class="result-value">0.00 A</div>
+                </div>
+                <div class="result-group">
+                    <label class="result-label">Résistance R</label>
+                    <div id="resultR" class="result-value">0.00 Ω</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function changeBranches() {
+            const branches = document.getElementById('branchSelect').value;
+            const branch3 = document.getElementById('branch3');
+            const branch4 = document.getElementById('branch4');
+            const dataTitle = document.getElementById('dataTitle');
+            const zone1Image = document.getElementById('zone1Image');
+
+            // Update title
+            dataTitle.textContent = `Circuit à ${branches} branches`;
+
+            // Update image
+            zone1Image.src = `${branches} branches.jpg`;
+            zone1Image.alt = `Schéma ${branches} branches`;
+
+            // Show/hide branches
+            if (branches === '2') {
+                branch3.classList.add('hidden');
+                branch4.classList.add('hidden');
+            } else if (branches === '3') {
+                branch3.classList.remove('hidden');
+                branch4.classList.add('hidden');
+            } else if (branches === '4') {
+                branch3.classList.remove('hidden');
+                branch4.classList.remove('hidden');
+            }
+
+            calculate();
+        }
+
+        function formatValue(value, type) {
+            if (type === 'V') {
+                if (Math.abs(value) >= 1000) return `${(value / 1000).toFixed(2)} kV`;
+                if (Math.abs(value) >= 1) return `${value.toFixed(2)} V`;
+                return `${(value * 1000).toFixed(2)} mV`;
+            } else if (type === 'R') {
+                if (value >= 1e6) return `${(value / 1e6).toFixed(2)} MΩ`;
+                if (value >= 1e3) return `${(value / 1e3).toFixed(2)} kΩ`;
+                return `${value.toFixed(2)} Ω`;
+            } else if (type === 'I') {
+                if (Math.abs(value) >= 1) return `${value.toFixed(2)} A`;
+                if (Math.abs(value) >= 1e-3) return `${(value * 1e3).toFixed(2)} mA`;
+                if (Math.abs(value) >= 1e-6) return `${(value * 1e6).toFixed(2)} µA`;
+                return `${(value * 1e9).toFixed(2)} nA`;
+            }
+        }
+
+        function calculate() {
+            const branches = parseInt(document.getElementById('branchSelect').value);
+            
+            let sumGV = 0;  // Σ(V/R) ou Σ(G×V)
+            let sumG = 0;   // Σ(1/R) ou Σ(G)
+            
+            for (let i = 1; i <= branches; i++) {
+                const V = parseFloat(document.getElementById(`V${i}`).value) * 
+                         parseFloat(document.getElementById(`V${i}Unit`).value);
+                const R = parseFloat(document.getElementById(`R${i}`).value) * 
+                         parseFloat(document.getElementById(`R${i}Unit`).value);
+                
+                if (R !== 0) {
+                    const G = 1 / R;  // Conductance
+                    sumGV += G * V;
+                    sumG += G;
+                }
+            }
+            
+            // Théorème de Millmann: V_AB = Σ(G×V) / Σ(G)
+            const V_eq = sumG !== 0 ? sumGV / sumG : 0;
+            
+            // Résistance équivalente: R_eq = 1 / Σ(G)
+            const R_eq = sumG !== 0 ? 1 / sumG : 0;
+            
+            // Courant de Norton: I_Norton = V_Thevenin / R_eq
+            const I_eq = R_eq !== 0 ? V_eq / R_eq : 0;
+            
+            // Update results
+            document.getElementById('resultV').textContent = formatValue(V_eq, 'V');
+            document.getElementById('resultI').textContent = formatValue(I_eq, 'I');
+            document.getElementById('resultR').textContent = formatValue(R_eq, 'R');
+        }
+
+        // Initialize
+        calculate();
+    </script>
+</body>
+</html>
